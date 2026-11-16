@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wandera Jeff</title>
+  <meta name="description" content="Wandera Jeff is a software developer">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    try {
+      var _colorScheme = window.localStorage.getItem("mantine-color-scheme-value");
+      var colorScheme = _colorScheme === "light" || _colorScheme === "dark" || _colorScheme === "auto" ? _colorScheme : "auto";
+      var computedColorScheme = colorScheme !== "auto" ? colorScheme : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-mantine-color-scheme", computedColorScheme);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="_header">
+    <nav class="container _nav" aria-label="Main navigation">
+      <a class="_siteName active" href="index.html" aria-current="page">Wandera Jeff</a>
+      <div class="_navLinks">
+        <a class="_navLink _active" href="index.html" aria-current="page">Home</a>
+        <a href="software.html" class="_navLink">Software</a>
+      </div>
+    </nav>
+  </header>
+  <main class="container">
+    <div class="page">
+      <section class="_intro">
+        <img class="_profile" src="https://avatars.githubusercontent.com/u/177976413?v=4" alt="Wandera Jeff">
+        <div>
+          <h1>Wandera Jeff</h1>
+          <p>Software developer</p>
+          <div class="_buttons">
+            <a class="mantine-Button-root" href="mailto:integerwjo@users.noreply.github.com"><span class="mantine-Button-inner"><span class="mantine-Button-label">Email</span></span></a>
+            <a class="mantine-Button-root" href="https://github.com/integerwjo"><span class="mantine-Button-inner"><span class="mantine-Button-label">GitHub</span></span></a>
+          </div>
+        </div>
+      </section>
+      <section>
+        <p>Hello! I'm Wandera, a software developer based in Nairobi.</p>
+        <p>I enjoy building systems-level software and exploring how things work under the hood. Much of my work focuses on Rust, including projects around asynchronous runtimes, networking, and concurrency &mdash; such as <a href="https://github.com/integerwjo/riva"><strong>riva</strong></a>, a concurrent HTTP server built from the ground up, and <a href="https://github.com/integerwjo/async"><strong>async</strong></a>, an async runtime implemented using the standard library.</p>
+        <p>You can find more of my work on the <a href="software.html"><strong>Software</strong></a> page or on <a href="https://github.com/integerwjo"><strong>GitHub</strong></a>.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">&copy; 2026 <a href="https://github.com/integerwjo">Wandera Jeff</a></div>
+  </footer>
+</body>
+</html>
