@@ -1,55 +1,2220 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wandera Jeff</title>
-  <meta name="description" content="Wandera Jeff is a software developer">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script>
-    try {
-      var _colorScheme = window.localStorage.getItem("mantine-color-scheme-value");
-      var colorScheme = _colorScheme === "light" || _colorScheme === "dark" || _colorScheme === "auto" ? _colorScheme : "auto";
-      var computedColorScheme = colorScheme !== "auto" ? colorScheme : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      document.documentElement.setAttribute("data-mantine-color-scheme", computedColorScheme);
-    } catch (e) {}
-  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>integerwjo — Concurrency &amp; Distributed Systems</title>
+  <!-- Tailwind CSS for clean layout, responsive spacing, and typography -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- D3-Delaunay for authentic procedural Voronoi tessellation -->
+  <script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6"></script>
+  <!-- Google Fonts: Inter & PT Sans for crisp readable editorial typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-base: #0c0d10;
+      --paper-bg: #14171d;
+      --paper-border: #262b36;
+      --paper-shadow: 0 12px 36px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.42);
+      --text-heading: #f8fafc;
+      --text-main: #e6e9ef;
+      --text-muted: #9aa2b1;
+      --quote-border: #38bdf8;
+      --quote-bg: #1b2028;
+      --code-bg: #0e1015;
+      --code-text: #e2e8f0;
+      --code-border: #1e293b;
+      --badge-bg: rgba(14, 165, 233, 0.15);
+      --badge-text: #38bdf8;
+      --accent-color: #38bdf8;
+      --nav-stroke: #3e4452;
+      --nav-hover-stroke: #7dd3fc;
+      --nav-active-stroke: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'PT Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    code, pre {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Full-viewport fixed procedural Voronoi background canvas */
+    #voronoi-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle paper elevation standing out cleanly against Voronoi cells */
+    .paper-sheet {
+      position: relative;
+      z-index: 10;
+      background: var(--paper-bg);
+      color: var(--text-main);
+      border: 1px solid var(--paper-border);
+      box-shadow: var(--paper-shadow);
+      border-radius: 4px;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* Quote / dialogue block with left accent bar */
+    .dialogue-block {
+      background-color: var(--quote-bg);
+      border-left: 3.5px solid var(--quote-border);
+      border-radius: 0 4px 4px 0;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .theme-link {
+      color: var(--accent-color);
+    }
+
+    .article-heading {
+      color: var(--text-heading);
+    }
+
+    .article-meta {
+      color: var(--text-muted);
+    }
+
+    .code-block {
+      background-color: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--code-border);
+    }
+
+    .stack-badge {
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+    }
+
+    /* Admin live preview uses a fixed dark canvas, independent of the active site theme */
+    #ed-preview-panel {
+      color: #d7dee8;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+
+    #ed-preview-panel .article-heading {
+      color: #f1f5f9;
+    }
+
+    #ed-preview-panel p {
+      margin: 0 0 0.9rem;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    #ed-preview-panel .dialogue-block {
+      background-color: #141a23;
+      border-left-color: #38bdf8;
+      color: #cfd8e3;
+    }
+
+    #ed-preview-panel .code-block {
+      background-color: #05070a;
+      color: #e2e8f0;
+      border-color: #1e293b;
+    }
+
+    /* Fixed-height Voronoi Navigation Slot (guarantees zero layout shift on hover) */
+    .header-slot {
+      position: relative;
+      z-index: 50;
+      height: 140px;
+      width: 100%;
+      pointer-events: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .voronoi-nav-svg {
+      position: absolute;
+      top: 10px;
+      left: 24px;
+      width: 340px;
+      height: 280px;
+      z-index: 50;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    /* Central Seed Polygon: only its painted fill receives pointer events */
+    .nav-seed {
+      pointer-events: none;
+    }
+
+    .nav-seed polygon {
+      pointer-events: visiblePainted;
+      cursor: pointer;
+    }
+
+    .nav-seed:hover polygon {
+      filter: brightness(1.18);
+      stroke: var(--nav-hover-stroke);
+    }
+
+    /* Neighboring Expanding Cells fold out from their connection edge with a staggered bloom */
+    .nav-petal {
+      pointer-events: none;
+      opacity: 0;
+      transform-box: view-box;
+      transform-origin: var(--origin-x, 112px) var(--origin-y, 100px);
+      transform: scale(0.18) rotate(var(--rot-closed, -4deg)) translate(0px, 0px);
+      filter: blur(0.5px);
+      will-change: transform, opacity, filter;
+      transition:
+        opacity 0.24s ease-in calc(var(--delay-close, 0ms) + 170ms),
+        transform 0.48s cubic-bezier(0.6, 0, 0.4, 1) var(--delay-close, 0ms),
+        filter 0.3s ease calc(var(--delay-close, 0ms) + 120ms);
+    }
+
+    .nav-petal polygon {
+      pointer-events: none;
+    }
+
+    /* Expanded state triggered strictly on seed polygon hover or active petal polygons */
+    .header-slot.is-open .nav-petal {
+      opacity: 1;
+      transform: scale(1) rotate(0deg) translate(var(--tx, 0px), var(--ty, 0px));
+      filter: blur(0);
+      transition:
+        opacity 0.18s ease-out var(--delay-open, 0ms),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--delay-open, 0ms),
+        filter 0.25s ease var(--delay-open, 0ms);
+    }
+
+    .header-slot.is-open .nav-petal polygon {
+      pointer-events: visiblePainted;
+      cursor: pointer;
+    }
+
+    .nav-petal polygon,
+    .nav-seed polygon {
+      stroke: var(--nav-stroke);
+      stroke-width: 1.4px;
+      stroke-linejoin: round;
+      transition: fill 0.18s ease, stroke 0.18s ease, filter 0.18s ease;
+    }
+
+    .nav-petal:hover polygon {
+      filter: brightness(1.24);
+      stroke: var(--nav-hover-stroke);
+    }
+
+    .nav-petal.active polygon {
+      stroke: var(--nav-active-stroke);
+      stroke-width: 1.9px;
+      filter: brightness(1.15);
+    }
+
+    .nav-label {
+      font-family: 'PT Sans', 'Inter', sans-serif;
+      font-weight: 700;
+      fill: #f8fafc;
+      pointer-events: none;
+      letter-spacing: 0.01em;
+    }
+
+    /* Smooth content fade on route switch */
+    .view-fade {
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(3px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Responsive scale for narrow mobile screens */
+    @media (max-width: 480px) {
+      .voronoi-nav-svg {
+        transform: scale(0.86);
+        transform-origin: top left;
+        left: 6px;
+      }
+      .header-slot {
+        height: 122px;
+      }
+    }
+  </style>
 </head>
-<body>
-  <header class="_header">
-    <nav class="container _nav" aria-label="Main navigation">
-      <a class="_siteName active" href="index.html" aria-current="page">Wandera Jeff</a>
-      <div class="_navLinks">
-        <a class="_navLink _active" href="index.html" aria-current="page">Home</a>
-        <a href="software.html" class="_navLink">Software</a>
-      </div>
-    </nav>
-  </header>
-  <main class="container">
-    <div class="page">
-      <section class="_intro">
-        <img class="_profile" src="https://avatars.githubusercontent.com/u/177976413?v=4" alt="Wandera Jeff">
+<body class="antialiased selection:bg-sky-400/30 selection:text-sky-100">
+
+  <!-- Procedural Voronoi Cellular Background Canvas -->
+  <canvas id="voronoi-bg" aria-hidden="true"></canvas>
+
+  <!-- Main Public Blog & Portfolio Container -->
+  <div id="public-shell" class="relative z-10 max-w-[960px] mx-auto px-4 sm:px-6 pt-4 pb-16">
+
+    <!-- Clean Header with Fixed-Height Expanding Voronoi Polygon Cluster -->
+    <header class="header-slot" id="nav-wrapper">
+      <svg
+        id="voronoi-nav"
+        class="voronoi-nav-svg"
+        viewBox="0 0 340 280"
+        role="navigation"
+        aria-label="Primary Voronoi Navigation"
+      >
+        <defs>
+          <!-- Procedural Speckled Obsidian/Charcoal Texture Pattern -->
+          <pattern id="speckle-texture" width="60" height="60" patternUnits="userSpaceOnUse">
+            <rect width="60" height="60" fill="#1e222b" />
+            <polygon points="6,8 12,5 15,11 8,13" fill="#2b303c" />
+            <polygon points="28,4 34,7 31,14 25,11" fill="#313745" />
+            <polygon points="48,12 54,10 52,18 46,16" fill="#272c37" />
+            <polygon points="14,26 21,23 19,31 12,29" fill="#2e3442" />
+            <polygon points="36,24 43,27 40,34 33,31" fill="#252933" />
+            <polygon points="5,44 11,41 13,48 7,50" fill="#303644" />
+            <polygon points="24,45 31,42 33,49 26,52" fill="#2a2f3b" />
+            <polygon points="45,42 52,45 49,53 43,49" fill="#2f3543" />
+            <polygon points="18,14 22,13 21,17 17,16" fill="#3a4152" />
+            <polygon points="42,35 46,34 45,38 41,37" fill="#363d4d" />
+            <polygon points="10,55 15,54 14,58 9,57" fill="#333947" />
+          </pattern>
+
+          <!-- Ambient drop shadow so floating Voronoi tiles pop over dark cells -->
+          <filter id="tile-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#000000" flood-opacity="0.65" />
+          </filter>
+        </defs>
+
+        <!-- Dynamic Polygon Cells injected here by JS -->
+        <g id="nav-petals-layer" filter="url(#tile-shadow)"></g>
+        <g id="nav-seed-layer" filter="url(#tile-shadow)"></g>
+      </svg>
+    </header>
+
+    <!-- Main Centered Editorial Paper Sheet -->
+    <main id="content-sheet" class="paper-sheet px-6 sm:px-11 py-8 sm:py-10">
+      <!-- Content dynamically rendered here -->
+    </main>
+
+    <!-- Understated Footer with Subtle Admin Entry -->
+    <footer class="mt-6 px-1 flex items-center justify-between text-xs opacity-45 hover:opacity-80 transition-opacity">
+      <span id="footer-identity">integerwjo</span>
+      <a
+        href="#/admin"
+        id="footer-admin-link"
+        title="Edit site content (Ctrl+Shift+A)"
+        class="hover:underline tracking-wide"
+      >
+        ✎ Edit site
+      </a>
+    </footer>
+  </div>
+
+  <!-- Dedicated Admin CMS Dashboard (#/admin) -->
+  <div id="admin-shell" class="hidden relative z-20 max-w-[1040px] mx-auto px-4 sm:px-6 py-8">
+    <div class="bg-[#12151c]/95 text-slate-200 border border-slate-800 rounded-md shadow-2xl backdrop-blur-md overflow-hidden">
+      <!-- Admin Top Bar -->
+      <div class="px-6 py-4 bg-[#171b24] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1>Wandera Jeff</h1>
-          <p>Software developer</p>
-          <div class="_buttons">
-            <a class="mantine-Button-root" href="mailto:integerwjo@users.noreply.github.com"><span class="mantine-Button-inner"><span class="mantine-Button-label">Email</span></span></a>
-            <a class="mantine-Button-root" href="https://github.com/integerwjo"><span class="mantine-Button-inner"><span class="mantine-Button-label">GitHub</span></span></a>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h1 class="text-lg font-bold text-white tracking-tight">Site &amp; Blog Admin</h1>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Write Markdown posts, edit your profile &amp; projects, then export a static site or back up your content as JSON.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="admin-save-status" class="text-xs text-emerald-400 opacity-0 transition-opacity">Saved</span>
+          <button
+            id="admin-import-btn"
+            type="button"
+            class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+            title="Load a content.json backup into the editor"
+          >
+            ↑ Import JSON
+          </button>
+          <input id="admin-import-file" type="file" accept="application/json,.json" class="hidden" />
+          <button
+            id="admin-export-json-btn"
+            type="button"
+            class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+            title="Download the current content as content.json"
+          >
+            ↓ Export JSON
+          </button>
+          <button
+            id="admin-export-btn"
+            type="button"
+            class="px-3 py-1.5 rounded text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer"
+          >
+            ↓ Export Static HTML
+          </button>
+          <a
+            href="#/"
+            id="admin-back-btn"
+            class="px-3.5 py-1.5 rounded text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition"
+          >
+            ← View Live Site
+          </a>
+        </div>
+      </div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="px-6 bg-[#141820] border-b border-slate-800 flex gap-6 text-sm">
+        <button type="button" data-admin-tab="posts" class="admin-tab py-3 font-semibold border-b-2 border-sky-400 text-white cursor-pointer">
+          Blog Posts
+        </button>
+        <button type="button" data-admin-tab="profile" class="admin-tab py-3 font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">
+          Profile &amp; Projects
+        </button>
+        <button type="button" data-admin-tab="appearance" class="admin-tab py-3 font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">
+          Theme &amp; Voronoi Mesh
+        </button>
+      </div>
+
+      <!-- Tab 1: Blog Posts Manager & Markdown Editor -->
+      <div id="admin-panel-posts" class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Post List -->
+        <div class="lg:col-span-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs uppercase tracking-wider font-bold text-slate-400">Published Posts</h2>
+            <button
+              id="admin-new-post-btn"
+              type="button"
+              class="px-2.5 py-1 rounded text-xs font-semibold bg-sky-600/90 hover:bg-sky-500 text-white cursor-pointer"
+            >
+              + New Post
+            </button>
+          </div>
+          <input
+            id="admin-post-search"
+            type="search"
+            placeholder="Filter posts by title or tag…"
+            class="w-full px-3 py-2 bg-[#0e1015] border border-slate-800 rounded text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+          />
+          <div id="admin-posts-list" class="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+            <!-- Rendered dynamically -->
           </div>
         </div>
-      </section>
-      <section>
-        <p>Hello! I'm Wandera, a software developer based in Nairobi.</p>
-        <p>I enjoy building systems-level software and exploring how things work under the hood. Much of my work focuses on Rust, including projects around asynchronous runtimes, networking, and concurrency &mdash; such as <a href="https://github.com/integerwjo/riva"><strong>riva</strong></a>, a concurrent HTTP server built from the ground up, and <a href="https://github.com/integerwjo/async"><strong>async</strong></a>, an async runtime implemented using the standard library.</p>
-        <p>You can find more of my work on the <a href="software.html"><strong>Software</strong></a> page or on <a href="https://github.com/integerwjo"><strong>GitHub</strong></a>.</p>
-      </section>
+
+        <!-- Right Column: Post Editor -->
+        <div class="lg:col-span-8 bg-[#0e1015] border border-slate-800 rounded p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
+            <h3 id="editor-heading" class="font-bold text-white text-base">Edit Post</h3>
+            <div class="flex items-center gap-2">
+              <button
+                id="admin-duplicate-post-btn"
+                type="button"
+                class="text-xs text-slate-300 hover:text-white px-2 py-1 rounded hover:bg-slate-800 transition cursor-pointer"
+                title="Create a copy of this post"
+              >
+                Duplicate
+              </button>
+              <button
+                id="admin-delete-post-btn"
+                type="button"
+                class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded hover:bg-rose-950/40 transition cursor-pointer"
+              >
+                Delete Post
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Post Title</label>
+            <input id="ed-title" type="text" placeholder="Post title" class="w-full px-3 py-2 bg-[#151820] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Publish Date</label>
+              <input id="ed-date" type="date" class="w-full px-3 py-2 bg-[#151820] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Tags (comma-separated)</label>
+              <input id="ed-tags" type="text" placeholder="Concurrency, Distributed Systems" class="w-full px-3 py-2 bg-[#151820] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Short Summary</label>
+            <input id="ed-summary" type="text" placeholder="One-line overview for post index" class="w-full px-3 py-2 bg-[#151820] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1 gap-3">
+              <label class="block text-xs font-semibold text-slate-300">Post Body (Markdown supported)</label>
+              <span id="ed-word-count" class="text-[11px] text-slate-500 font-mono shrink-0">0 words · 0 chars</span>
+            </div>
+            <textarea
+              id="ed-body"
+              rows="13"
+              class="w-full px-3 py-2.5 bg-[#151820] border border-slate-700 rounded text-sm font-mono text-slate-100 leading-relaxed focus:outline-none focus:border-sky-400"
+            ></textarea>
+            <div class="mt-1 text-[11px] text-slate-500 font-mono">## Heading · \`\`\`code\`\`\` · &gt; Quote · **bold**</div>
+            <div id="ed-preview-panel" class="hidden mt-3 p-4 rounded border border-slate-800 bg-[#0b0e13]"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="ed-toggle-preview-btn"
+                type="button"
+                class="px-3 py-2 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+              >
+                ◉ Toggle Preview
+              </button>
+              <button
+                id="ed-preview-post-btn"
+                type="button"
+                class="px-3.5 py-2 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+              >
+                Preview on Live Site ↗
+              </button>
+            </div>
+            <button
+              id="ed-save-post-btn"
+              type="button"
+              class="px-4 py-2 rounded text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow cursor-pointer"
+            >
+              Save &amp; Publish Post
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Profile & Projects Editor -->
+      <div id="admin-panel-profile" class="hidden p-6 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Center Polygon Handle</label>
+            <input id="prof-brand" type="text" maxlength="14" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+            <input id="prof-name" type="text" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">GitHub URL</label>
+            <input id="prof-github" type="url" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
+            <input id="prof-email" type="email" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Avatar Image URL</label>
+            <input id="prof-avatar" type="url" placeholder="https://example.com/avatar.png" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Personal Website</label>
+            <input id="prof-website" type="url" placeholder="https://example.com" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">About Page Bio (separate paragraphs with a blank line)</label>
+          <textarea id="prof-about-body" rows="4" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white">Featured Projects</h3>
+            <button id="admin-add-project-btn" type="button" class="px-2.5 py-1 rounded text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
+              + Add Project
+            </button>
+          </div>
+          <div id="admin-projects-list" class="space-y-3">
+            <!-- Project rows injected dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Theme & Voronoi Mesh Settings -->
+      <div id="admin-panel-appearance" class="hidden p-6 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Active Site Theme</label>
+            <select id="app-theme-select" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="obsidian-dark">Obsidian Dark (Default)</option>
+              <option value="aphyr-light">Aphyr Classic Light</option>
+              <option value="midnight-blueprint">Midnight Blueprint</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Voronoi Cell Size</label>
+            <select id="app-density-select" class="w-full px-3 py-2 bg-[#0e1015] border border-slate-700 rounded text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="95">Small Cells</option>
+              <option value="125">Medium Cells (Default)</option>
+              <option value="165">Large Cells</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Cell Shading Contrast: <span id="app-contrast-val" class="text-sky-400">100%</span>
+            </label>
+            <input id="app-contrast-range" type="range" min="40" max="180" value="100" class="w-full accent-sky-400 mt-2 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+          <button id="app-regen-mesh-btn" type="button" class="px-3.5 py-2 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 cursor-pointer">
+            ↻ Regenerate Voronoi Seed
+          </button>
+          <button id="app-reset-all-btn" type="button" class="px-3.5 py-2 rounded text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-800/70 cursor-pointer">
+            Reset Site to Factory Defaults
+          </button>
+        </div>
+      </div>
     </div>
-  </main>
-  <footer class="site-footer">
-    <div class="container">&copy; 2026 <a href="https://github.com/integerwjo">Wandera Jeff</a></div>
-  </footer>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. SITE CONFIGURATION, CURATED THEMES & BLOG POSTS STORE
+     * ============================================================================
+     */
+    const STORAGE_KEY = "voronoi_engineering_blog_v4";
+
+    const THEME_PRESETS = {
+      "obsidian-dark": {
+        label: "Obsidian Dark",
+        bgBase: "#0c0d10",
+        cellCenter: [26, 29, 36],
+        cellEdge: [16, 18, 23],
+        cellStroke: [38, 43, 54],
+        paperBg: "#14171d",
+        paperBorder: "#262b36",
+        paperShadow: "0 12px 36px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.42)",
+        textHeading: "#f8fafc",
+        textMain: "#e6e9ef",
+        textMuted: "#9aa2b1",
+        quoteBorder: "#38bdf8",
+        quoteBg: "#1b2028",
+        codeBg: "#0e1015",
+        codeText: "#e2e8f0",
+        codeBorder: "#1e293b",
+        badgeBg: "rgba(14, 165, 233, 0.15)",
+        badgeText: "#38bdf8",
+        accentColor: "#38bdf8",
+        navStroke: "#3e4452",
+        navHoverStroke: "#7dd3fc",
+        navActiveStroke: "#38bdf8",
+        tileBase: "#1e222b",
+        tileFlecks: ["#2b303c", "#313745", "#272c37", "#3a4152"]
+      },
+      "aphyr-light": {
+        label: "Aphyr Classic Light",
+        bgBase: "#ebebeb",
+        cellCenter: [248, 248, 248],
+        cellEdge: [228, 228, 228],
+        cellStroke: [255, 255, 255],
+        paperBg: "#ffffff",
+        paperBorder: "#dcdcdc",
+        paperShadow: "0 6px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06)",
+        textHeading: "#111317",
+        textMain: "#222222",
+        textMuted: "#666666",
+        quoteBorder: "#2b90d9",
+        quoteBg: "#f2f5f8",
+        codeBg: "#f4f6f9",
+        codeText: "#1e293b",
+        codeBorder: "#e2e8f0",
+        badgeBg: "#eff6ff",
+        badgeText: "#0369a1",
+        accentColor: "#0284c7",
+        navStroke: "#ffffff",
+        navHoverStroke: "#38bdf8",
+        navActiveStroke: "#2b90d9",
+        tileBase: "#242424",
+        tileFlecks: ["#303030", "#383838", "#2b2b2b", "#424242"]
+      },
+      "midnight-blueprint": {
+        label: "Midnight Blueprint",
+        bgBase: "#07101f",
+        cellCenter: [16, 33, 62],
+        cellEdge: [9, 20, 40],
+        cellStroke: [28, 56, 98],
+        paperBg: "#0d192e",
+        paperBorder: "#1e365c",
+        paperShadow: "0 14px 40px rgba(2, 8, 20, 0.7), 0 2px 8px rgba(0, 0, 0, 0.5)",
+        textHeading: "#f1f5f9",
+        textMain: "#e2ecff",
+        textMuted: "#8ca4cc",
+        quoteBorder: "#38bdf8",
+        quoteBg: "#122340",
+        codeBg: "#081120",
+        codeText: "#e2ecff",
+        codeBorder: "#1e365c",
+        badgeBg: "rgba(56, 189, 248, 0.15)",
+        badgeText: "#38bdf8",
+        accentColor: "#38bdf8",
+        navStroke: "#284b80",
+        navHoverStroke: "#7dd3fc",
+        navActiveStroke: "#38bdf8",
+        tileBase: "#102342",
+        tileFlecks: ["#17315c", "#1c3b6e", "#142a4f", "#244985"]
+      }
+    };
+
+    const DEFAULT_CONFIG = {
+      brandName: "integerwjo",
+      authorName: "integerwjo",
+      githubUrl: "https://github.com/integerwjo",
+      email: "integerwjo@users.noreply.github.com",
+      avatarUrl: "",
+      websiteUrl: "",
+      aboutParagraphs: [
+        "I build systems where correctness has to survive contention and failure: concurrent data structures, async runtimes, replication protocols, and services that keep making progress while nodes drop, delay, or reorder messages.",
+        "My toolkit centers on Rust and Go, with a strong interest in memory models, lock-free and wait-free algorithms, structured concurrency, and the theory and practice behind consensus and replication."
+      ],
+      theme: "obsidian-dark",
+      cellContrast: 100,
+      cellSpacing: 125,
+      navCells: {
+        seed: {
+          id: "posts",
+          points: "42,102 128,48 182,84 152,132 52,126",
+          labelX: 112,
+          labelY: 100,
+          fontSize: 21
+        },
+        petals: [
+          {
+            id: "about",
+            label: "About",
+            points: "136,42 228,12 272,38 256,74 188,78",
+            labelX: 205,
+            labelY: 54,
+            fontSize: 21,
+            tx: "2px",
+            ty: "-4px",
+            rotClosed: "-6deg",
+            openDelay: "0ms",
+            closeDelay: "120ms"
+          },
+          {
+            id: "posts",
+            label: "Blog",
+            points: "188,85 256,80 278,158 242,188 160,136",
+            labelX: 222,
+            labelY: 138,
+            fontSize: 21,
+            tx: "4px",
+            ty: "1px",
+            rotClosed: "5deg",
+            openDelay: "60ms",
+            closeDelay: "80ms"
+          },
+          {
+            id: "theme",
+            label: "Theme",
+            points: "52,134 150,140 166,174 112,216 32,190",
+            labelX: 98,
+            labelY: 178,
+            fontSize: 19,
+            tx: "-3px",
+            ty: "4px",
+            rotClosed: "-5deg",
+            openDelay: "120ms",
+            closeDelay: "40ms"
+          },
+          {
+            id: "github",
+            label: "GitHub",
+            points: "168,180 236,196 254,264 226,288 128,278 116,222",
+            labelX: 186,
+            labelY: 244,
+            fontSize: 21,
+            tx: "1px",
+            ty: "6px",
+            rotClosed: "6deg",
+            openDelay: "180ms",
+            closeDelay: "0ms"
+          }
+        ]
+      },
+      posts: [
+        {
+          id: "gossip-glomers-broadcast",
+          title: "Building Multi-Node Broadcast in Rust: Notes from Gossip Glomers",
+          date: "2026-12-10",
+          tags: ["Distributed Systems", "Rust", "Networking"],
+          summary: "Taming tail latency and message amplification under asymmetric network partitions using hybrid tree-gossip overlays in Tokio.",
+          body: `Designing a fault-tolerant broadcast system across unreliable network links quickly reveals the gap between idealized state machines and real packet delivery. While implementing the multi-node broadcast challenges in Rust, the hardest problem wasn't serializing JSON RPC messages over stdin/stdout—it was taming tail latency under asymmetric network partitions without flooding the cluster.
+
+## Cutting O(N²) Flood Amplification
+
+In a naive flood-fill topology, every node immediately forwards every newly seen integer to all neighbors. Under normal latency, convergence is fast, but message complexity explodes to O(N²) per broadcast. Switching to a hybrid tree-plus-gossip overlay cuts redundant traffic dramatically while preserving eventual consistency when links drop packets.
+
+To guarantee delivery across temporary partitions without blocking the main event loop, each node maintains a per-peer unacknowledged set alongside a background Tokio interval task. Unacknowledged deltas are batched into periodic gossip frames, leveraging Rust's ownership model and lock-free channels so concurrent RPC handlers never contend on shared state.
+
+\`\`\`rust
+// Periodic anti-entropy gossip loop (Tokio task)
+loop {
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let peers = state.neighbors();
+    for peer in peers {
+        let missing = state.unacked_for(&peer);
+        if !missing.is_empty() {
+            tx.send(Message::gossip(node_id, &peer, missing)).await?;
+        }
+    }
+}
+\`\`\`
+
+> **Cluster Trace [n2 → n4]:** gossip_sync: batch_size=14, rtt_est=18ms, dropped_acks=0 — converged all 5 nodes to 1,024 unique values.
+> **Key Takeaway:** Idempotent state merges (set union) paired with bounded retry batching eliminate the need for distributed locks during partition recovery.`
+        },
+        {
+          id: "lock-free-mpsc-queue",
+          title: "Building a Lock-Free MPSC Queue in Rust: Atomics, Backoff, and Loom",
+          date: "2026-11-18",
+          tags: ["Concurrency", "Rust", "Atomics"],
+          summary: "Designing a multi-producer, single-consumer queue with compare-and-swap, exponential backoff, and model checking under loom.",
+          body: `A queue that behaves under a single thread tells you almost nothing. The real contract appears when several producers race to publish into the same slot while one consumer drains from the other end—and every memory ordering is a promise you have to keep.
+
+## The CAS Fast Path
+
+Each producer reserves a slot by advancing the tail counter with compare_exchange_weak. The retry loop is deliberately explicit: on failure we re-read the observed value instead of assuming the slot we planned to write is still ours.
+
+\`\`\`rust
+loop {
+    let tail = self.tail.load(Ordering::Acquire);
+    let next = tail.wrapping_add(1);
+    match self.tail.compare_exchange_weak(
+        tail, next, Ordering::AcqRel, Ordering::Acquire,
+    ) {
+        Ok(_) => {
+            let slot = tail % self.capacity;
+            self.slots[slot].write(value);
+            self.ready[slot].store(true, Ordering::Release);
+            break;
+        }
+        Err(_) => std::hint::spin_loop(),
+    }
+}
+\`\`\`
+
+## Backoff Instead of Burning a Core
+
+Tight CAS retry loops look innocent in microbenchmarks and behave badly under oversubscription. Exponential backoff with a bounded spin, followed by yield_now, keeps throughput high while letting the scheduler make progress when producers outnumber available cores.
+
+## Proving It with Loom
+
+Unit tests exercise one interleaving; loom explores the ones you forgot. Running the queue under loom with three producers and one consumer surfaced a missing release fence on the ready flag that no amount of repeated stress testing had caught.
+
+> **Loom Trace:** producers=3, capacity=8, 12,418 interleavings — found publish-before-write reordering.
+> **Key Takeaway:** Every shared field needs a documented ordering. The Acquire/Release pair around the ready flag is what turns a racy ring buffer into a correct queue.`
+        }
+      ],
+      projects: [
+        {
+          name: "Multi-Node Distributed Broadcast Engine",
+          stack: "Rust · Tokio · Maelstrom",
+          url: "",
+          desc: "Fault-tolerant gossip broadcast protocol handling network partitions, message deduplication, topology routing, and batched anti-entropy retries."
+        },
+        {
+          name: "Lock-Free Concurrent Data Structures",
+          stack: "Rust · Atomics · Loom",
+          url: "",
+          desc: "MPSC queues, concurrent maps, and epoch-based reclamation validated against interleavings with loom and contention-heavy stress benchmarks."
+        },
+        {
+          name: "Raft Replication & Consensus Lab",
+          stack: "Go · Raft · gRPC",
+          url: "",
+          desc: "Leader election, log replication, snapshotting, and membership changes exercised under injected partitions, message loss, and clock skew."
+        },
+        {
+          name: "Deterministic Fault-Injection Harness",
+          stack: "Rust · Simulation · Linearizability",
+          url: "",
+          desc: "Seeded scheduler and network simulator that injects drops, delays, reordering, and crashes, then checks linearizability of recorded histories."
+        }
+      ]
+    };
+
+    function normalizeNavCells(config) {
+      const petals = config.navCells?.petals;
+      if (!Array.isArray(petals)) return config;
+
+      const projectsPetal = petals.find((petal) => petal.id === "projects");
+      const themePetal = petals.find((petal) => petal.id === "theme");
+
+      if (projectsPetal) {
+        if (themePetal) {
+          config.navCells.petals = petals.filter((petal) => petal.id !== "projects");
+        } else {
+          projectsPetal.id = "theme";
+          projectsPetal.label = "Theme";
+        }
+      } else if (!themePetal) {
+        const defaultThemePetal = DEFAULT_CONFIG.navCells.petals.find(
+          (petal) => petal.id === "theme"
+        );
+        if (defaultThemePetal) {
+          petals.push(JSON.parse(JSON.stringify(defaultThemePetal)));
+        }
+      }
+
+      const postsPetal = config.navCells.petals.find((petal) => petal.id === "posts");
+      if (postsPetal) {
+        postsPetal.label = "Blog";
+      }
+
+      return config;
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const merged = {
+            ...DEFAULT_CONFIG,
+            ...parsed
+          };
+          if (!THEME_PRESETS[merged.theme]) {
+            merged.theme = "obsidian-dark";
+          }
+          if (!Array.isArray(merged.posts) || merged.posts.length === 0) {
+            merged.posts = JSON.parse(JSON.stringify(DEFAULT_CONFIG.posts));
+          }
+          if (!Array.isArray(merged.projects)) {
+            merged.projects = JSON.parse(JSON.stringify(DEFAULT_CONFIG.projects));
+          }
+          normalizeNavCells(merged);
+          return merged;
+        }
+      } catch (err) {
+        console.warn("Could not load saved config:", err);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+
+    let SITE_CONFIG = loadConfig();
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(SITE_CONFIG));
+      } catch (err) {
+        console.warn("Could not save config:", err);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 2. PROCEDURAL VORONOI CELLULAR BACKGROUND GENERATOR (THEME-AWARE)
+     * ============================================================================
+     */
+    const VoronoiBackground = (() => {
+      const canvas = document.getElementById("voronoi-bg");
+      const ctx = canvas.getContext("2d");
+      let cellSpacing = SITE_CONFIG.cellSpacing || 125;
+      let contrastScale = (SITE_CONFIG.cellContrast || 100) / 100;
+      let seedOffset = 4219;
+
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function render(newSeed = false) {
+        if (newSeed) {
+          seedOffset = Math.floor(Math.random() * 100000);
+        }
+
+        const preset = THEME_PRESETS[SITE_CONFIG.theme] || THEME_PRESETS["obsidian-dark"];
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.fillStyle = preset.bgBase;
+        ctx.fillRect(0, 0, width, height);
+
+        const rand = mulberry32(seedOffset);
+        const points = [];
+        const pad = cellSpacing * 1.25;
+
+        for (let x = -pad; x < width + pad; x += cellSpacing) {
+          for (let y = -pad; y < height + pad; y += cellSpacing) {
+            const jx = x + (rand() - 0.5) * cellSpacing * 0.88;
+            const jy = y + (rand() - 0.5) * cellSpacing * 0.88;
+            points.push([jx, jy]);
+          }
+        }
+
+        const delaunay = d3.Delaunay.from(points);
+        const voronoi = delaunay.voronoi([-pad, -pad, width + pad, height + pad]);
+
+        const [baseCR, baseCG, baseCB] = preset.cellCenter;
+        const [baseER, baseEG, baseEB] = preset.cellEdge;
+        const [strokeR, strokeG, strokeB] = preset.cellStroke;
+        const isLightTheme = SITE_CONFIG.theme === "aphyr-light";
+        const jitterAmp = isLightTheme ? 10 : 8.5;
+
+        for (let i = 0; i < points.length; i++) {
+          const cell = voronoi.cellPolygon(i);
+          if (!cell) continue;
+
+          let cx = 0;
+          let cy = 0;
+          const len = cell.length - 1;
+          for (let j = 0; j < len; j++) {
+            cx += cell[j][0];
+            cy += cell[j][1];
+          }
+          cx /= len;
+          cy /= len;
+
+          let maxDist = 0;
+          for (let j = 0; j < len; j++) {
+            const dist = Math.hypot(cell[j][0] - cx, cell[j][1] - cy);
+            if (dist > maxDist) maxDist = dist;
+          }
+
+          const toneShift = (rand() - 0.5) * jitterAmp * contrastScale;
+
+          const cR = Math.round(Math.min(255, Math.max(6, baseCR + toneShift)));
+          const cG = Math.round(Math.min(255, Math.max(6, baseCG + toneShift)));
+          const cB = Math.round(Math.min(255, Math.max(8, baseCB + toneShift * 1.1)));
+
+          const eR = Math.round(Math.min(252, Math.max(4, baseER + toneShift * 0.75)));
+          const eG = Math.round(Math.min(252, Math.max(4, baseEG + toneShift * 0.75)));
+          const eB = Math.round(Math.min(252, Math.max(6, baseEB + toneShift * 0.85)));
+
+          const grad = ctx.createRadialGradient(
+            cx,
+            cy,
+            maxDist * 0.08,
+            cx,
+            cy,
+            Math.max(maxDist, 10)
+          );
+          grad.addColorStop(0, `rgb(${cR}, ${cG}, ${cB})`);
+          grad.addColorStop(1, `rgb(${eR}, ${eG}, ${eB})`);
+
+          ctx.beginPath();
+          ctx.moveTo(cell[0][0], cell[0][1]);
+          for (let j = 1; j < cell.length; j++) {
+            ctx.lineTo(cell[j][0], cell[j][1]);
+          }
+          ctx.closePath();
+
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          const borderAlpha = isLightTheme
+            ? Math.min(1, 0.72 + 0.25 * contrastScale)
+            : Math.min(0.95, 0.55 + 0.35 * contrastScale);
+          ctx.lineWidth = isLightTheme ? 1.5 : 1.3;
+          ctx.strokeStyle = `rgba(${strokeR}, ${strokeG}, ${strokeB}, ${borderAlpha})`;
+          ctx.stroke();
+        }
+      }
+
+      function setCellSpacing(spacing) {
+        cellSpacing = Number(spacing) || 125;
+        SITE_CONFIG.cellSpacing = cellSpacing;
+        saveConfig();
+        render(false);
+      }
+
+      function setContrast(percent) {
+        contrastScale = (Number(percent) || 100) / 100;
+        SITE_CONFIG.cellContrast = Number(percent) || 100;
+        saveConfig();
+        render(false);
+      }
+
+      return { render, setCellSpacing, setContrast };
+    })();
+
+    /**
+     * ============================================================================
+     * 3. VORONOI CLUSTER NAVIGATION, MARKDOWN RENDERER & ADMIN CMS
+     * ============================================================================
+     */
+    const App = (() => {
+      const publicShell = document.getElementById("public-shell");
+      const adminShell = document.getElementById("admin-shell");
+      const navWrapper = document.getElementById("nav-wrapper");
+      const petalsLayer = document.getElementById("nav-petals-layer");
+      const seedLayer = document.getElementById("nav-seed-layer");
+      const contentSheet = document.getElementById("content-sheet");
+
+      let currentView = "posts";
+      let activePostId = SITE_CONFIG.posts[0]?.id || null;
+      let isMenuOpen = false;
+      let editingPostId = SITE_CONFIG.posts[0]?.id || null;
+      let previewOpen = false;
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatInlineMarkdown(text) {
+        let escaped = escapeHtml(text);
+        escaped = escaped.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-current/10 text-[14.5px]">$1</code>');
+        escaped = escaped.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        return escaped;
+      }
+
+      function renderMarkdownBody(rawBody) {
+        const lines = String(rawBody || "").split("\n");
+        let html = "";
+        let inCode = false;
+        let codeLines = [];
+        let quoteLines = [];
+        let paraLines = [];
+
+        const flushPara = () => {
+          if (paraLines.length > 0) {
+            html += `<p class="text-[17.5px] leading-[1.68] mb-5">${formatInlineMarkdown(paraLines.join(" "))}</p>`;
+            paraLines = [];
+          }
+        };
+
+        const flushQuote = () => {
+          if (quoteLines.length > 0) {
+            html += `<div class="dialogue-block my-6 px-5 py-4 space-y-2.5 text-[16.5px] leading-[1.6]">${quoteLines
+              .map((q) => `<p>${formatInlineMarkdown(q)}</p>`)
+              .join("")}</div>`;
+            quoteLines = [];
+          }
+        };
+
+        for (const line of lines) {
+          if (line.trim().startsWith("```")) {
+            flushPara();
+            flushQuote();
+            if (!inCode) {
+              inCode = true;
+              codeLines = [];
+            } else {
+              inCode = false;
+              html += `<pre class="code-block my-6 p-4 rounded text-[13.5px] leading-relaxed overflow-x-auto"><code>${escapeHtml(
+                codeLines.join("\n")
+              )}</code></pre>`;
+            }
+            continue;
+          }
+
+          if (inCode) {
+            codeLines.push(line);
+            continue;
+          }
+
+          const trimmed = line.trim();
+          if (trimmed === "") {
+            flushPara();
+            flushQuote();
+            continue;
+          }
+
+          if (trimmed.startsWith("## ")) {
+            flushPara();
+            flushQuote();
+            html += `<h2 class="article-heading text-[21px] font-bold mt-7 mb-3 tracking-tight">${formatInlineMarkdown(
+              trimmed.slice(3)
+            )}</h2>`;
+            continue;
+          }
+
+          if (trimmed.startsWith("> ")) {
+            flushPara();
+            quoteLines.push(trimmed.slice(2));
+            continue;
+          }
+
+          flushQuote();
+          paraLines.push(trimmed);
+        }
+
+        flushPara();
+        flushQuote();
+        return html;
+      }
+
+      function createSvgElement(tag, attrs = {}) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      function parseSvgPoints(points) {
+        return String(points || "")
+          .trim()
+          .split(/\s+/)
+          .map((pair) => {
+            const [x, y] = pair.split(",").map(Number);
+            return { x, y };
+          })
+          .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
+      }
+
+      function closestPointOnSegment(point, a, b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const lengthSq = dx * dx + dy * dy;
+        const t = lengthSq
+          ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSq))
+          : 0;
+        return { x: a.x + t * dx, y: a.y + t * dy };
+      }
+
+      // Finds the petal edge facing the seed. Petals fold toward that edge,
+      // so they shrink in place and never slide underneath the seed.
+      function getPetalConnectionPoint(petal, seed) {
+        const petalPoints = parseSvgPoints(petal.points);
+        const seedPoints = parseSvgPoints(seed.points);
+        let best = null;
+
+        petalPoints.forEach((petalA, i) => {
+          const petalB = petalPoints[(i + 1) % petalPoints.length];
+          let edgeDistance = Infinity;
+
+          seedPoints.forEach((seedA, j) => {
+            const seedB = seedPoints[(j + 1) % seedPoints.length];
+
+            [seedA, seedB].forEach((seedPoint) => {
+              const onPetal = closestPointOnSegment(seedPoint, petalA, petalB);
+              edgeDistance = Math.min(
+                edgeDistance,
+                Math.hypot(seedPoint.x - onPetal.x, seedPoint.y - onPetal.y)
+              );
+            });
+
+            [petalA, petalB].forEach((petalPoint) => {
+              const onSeed = closestPointOnSegment(petalPoint, seedA, seedB);
+              edgeDistance = Math.min(
+                edgeDistance,
+                Math.hypot(petalPoint.x - onSeed.x, petalPoint.y - onSeed.y)
+              );
+            });
+          });
+
+          if (!best || edgeDistance < best.distance) {
+            best = {
+              distance: edgeDistance,
+              x: (petalA.x + petalB.x) / 2,
+              y: (petalA.y + petalB.y) / 2
+            };
+          }
+        });
+
+        return best || { x: 112, y: 100 };
+      }
+
+      function buildNavigation() {
+        petalsLayer.innerHTML = "";
+        seedLayer.innerHTML = "";
+
+        const seed = SITE_CONFIG.navCells.seed;
+
+        SITE_CONFIG.navCells.petals.forEach((petal, index) => {
+          const totalPetals = SITE_CONFIG.navCells.petals.length;
+          const openDelay = petal.openDelay || `${index * 60}ms`;
+          const closeDelay = petal.closeDelay || `${(totalPetals - 1 - index) * 40}ms`;
+          const origin = getPetalConnectionPoint(petal, seed);
+
+          const g = createSvgElement("g", {
+            class: `nav-petal ${currentView === petal.id ? "active" : ""}`,
+            "data-view": petal.id,
+            role: "button",
+            tabindex: "0",
+            "aria-label":
+              petal.id === "theme"
+                ? `Change site theme. Current theme: ${
+                    (THEME_PRESETS[SITE_CONFIG.theme] || THEME_PRESETS["obsidian-dark"]).label
+                  }`
+                : `Navigate to ${petal.label}`,
+            title: petal.id === "theme" ? "Click to cycle through themes" : ""
+          });
+          g.style.setProperty("--tx", petal.tx);
+          g.style.setProperty("--ty", petal.ty);
+          g.style.setProperty("--rot-closed", petal.rotClosed || "-5deg");
+          g.style.setProperty("--delay-open", openDelay);
+          g.style.setProperty("--delay-close", closeDelay);
+          g.style.setProperty("--origin-x", `${origin.x}px`);
+          g.style.setProperty("--origin-y", `${origin.y}px`);
+
+          const poly = createSvgElement("polygon", {
+            points: petal.points,
+            fill: "url(#speckle-texture)"
+          });
+
+          const text = createSvgElement("text", {
+            x: petal.labelX,
+            y: petal.labelY,
+            "font-size": petal.fontSize,
+            "text-anchor": "middle",
+            "dominant-baseline": "middle",
+            class: "nav-label"
+          });
+          text.textContent = petal.label;
+
+          g.appendChild(poly);
+          g.appendChild(text);
+
+          const handleSelect = (e) => {
+            e.stopPropagation();
+            if (petal.id === "theme") {
+              cycleTheme();
+              return;
+            }
+            if (petal.id === "posts") {
+              activePostId = SITE_CONFIG.posts[0]?.id || null;
+            }
+            switchView(petal.id);
+          };
+
+          g.addEventListener("click", handleSelect);
+          g.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleSelect(e);
+            }
+          });
+
+          petalsLayer.appendChild(g);
+        });
+
+        syncThemePetal();
+
+        const seedGroup = createSvgElement("g", {
+          class: "nav-seed",
+          role: "button",
+          tabindex: "0",
+          "aria-expanded": String(isMenuOpen),
+          "aria-label": `${SITE_CONFIG.brandName} Navigation Menu`
+        });
+
+        const seedPoly = createSvgElement("polygon", {
+          points: seed.points,
+          fill: "url(#speckle-texture)"
+        });
+
+        const dynamicFontSize =
+          SITE_CONFIG.brandName.length > 9
+            ? 17
+            : SITE_CONFIG.brandName.length > 7
+            ? 19
+            : seed.fontSize;
+
+        const seedText = createSvgElement("text", {
+          x: seed.labelX,
+          y: seed.labelY,
+          "font-size": dynamicFontSize,
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          class: "nav-label"
+        });
+        seedText.textContent = SITE_CONFIG.brandName;
+
+        seedGroup.appendChild(seedPoly);
+        seedGroup.appendChild(seedText);
+
+        // The seed is a click toggle: open on the first click, close on the next.
+        seedGroup.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setMenuState(!isMenuOpen);
+        });
+
+        seedGroup.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setMenuState(!isMenuOpen);
+          } else if (e.key === "Escape") {
+            setMenuState(false);
+          }
+        });
+
+        seedLayer.appendChild(seedGroup);
+      }
+
+      function setMenuState(open) {
+        isMenuOpen = open;
+        if (open) {
+          navWrapper.classList.add("is-open");
+        } else {
+          navWrapper.classList.remove("is-open");
+        }
+        const seedBtn = seedLayer.querySelector(".nav-seed");
+        if (seedBtn) seedBtn.setAttribute("aria-expanded", String(open));
+      }
+
+      function switchView(viewId) {
+        currentView = viewId;
+        document.querySelectorAll(".nav-petal").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-view") === viewId);
+        });
+        renderPublicView(viewId);
+      }
+
+      function renderPublicView(viewId) {
+        const identity =
+          SITE_CONFIG.brandName === SITE_CONFIG.authorName
+            ? SITE_CONFIG.brandName
+            : `${SITE_CONFIG.brandName} — ${SITE_CONFIG.authorName}`;
+        document.title = identity;
+        const footerId = document.getElementById("footer-identity");
+        if (footerId) {
+          footerId.textContent = SITE_CONFIG.brandName === SITE_CONFIG.authorName
+            ? SITE_CONFIG.brandName
+            : `${SITE_CONFIG.brandName} · ${SITE_CONFIG.authorName}`;
+        }
+
+        if (viewId === "posts") {
+          const post =
+            SITE_CONFIG.posts.find((p) => p.id === activePostId) ||
+            SITE_CONFIG.posts[0];
+
+          if (!post) {
+            contentSheet.innerHTML = `<p class="text-[17px] opacity-75">No blog posts published yet. Open <a href="#/admin" class="theme-link underline">admin</a> to write your first post.</p>`;
+            return;
+          }
+
+          const tagsHtml = (post.tags || [])
+            .map(
+              (tag) =>
+                `<span class="underline decoration-current/40 opacity-85">${escapeHtml(tag)}</span>`
+            )
+            .join(" ");
+
+          const archiveHtml =
+            SITE_CONFIG.posts.length > 1
+              ? `
+              <div class="mt-10 pt-6 border-t border-current/15">
+                <div class="text-xs uppercase tracking-wider font-bold opacity-65 mb-3">More Writing</div>
+                <div class="space-y-2.5">
+                  ${SITE_CONFIG.posts
+                    .map(
+                      (p) => `
+                    <button
+                      type="button"
+                      data-open-post="${escapeHtml(p.id)}"
+                      class="w-full text-left flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 py-1.5 px-2.5 -mx-2.5 rounded hover:bg-current/[0.04] transition cursor-pointer text-[16.5px] ${
+                        p.id === post.id ? "font-bold theme-link" : ""
+                      }"
+                    >
+                      <span>${escapeHtml(p.title)}</span>
+                      <span class="text-xs opacity-60 tabular-nums shrink-0">${escapeHtml(p.date)}</span>
+                    </button>
+                  `
+                    )
+                    .join("")}
+                </div>
+              </div>
+            `
+              : "";
+
+          contentSheet.innerHTML = `
+            <article class="view-fade">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-6">
+                <h1 class="article-heading text-[26px] sm:text-[30px] font-bold leading-tight tracking-tight">
+                  ${escapeHtml(post.title)}
+                </h1>
+                <div class="article-meta sm:text-right shrink-0 text-[13px] leading-snug sm:pt-1">
+                  <div class="space-x-1.5">${tagsHtml}</div>
+                  <div class="mt-0.5 tabular-nums">${escapeHtml(post.date)}</div>
+                </div>
+              </div>
+              ${renderMarkdownBody(post.body)}
+              ${archiveHtml}
+            </article>
+          `;
+
+          contentSheet.querySelectorAll("[data-open-post]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              activePostId = btn.getAttribute("data-open-post");
+              renderPublicView("posts");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+          });
+          return;
+        }
+
+        if (viewId === "projects") {
+          contentSheet.innerHTML = `
+            <article class="view-fade">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-6">
+                <h1 class="article-heading text-[26px] sm:text-[30px] font-bold leading-tight tracking-tight">
+                  Systems Engineering &amp; Low-Level Projects
+                </h1>
+                <div class="article-meta sm:text-right shrink-0 text-[13px] leading-snug sm:pt-1">
+                  <div>Rust · Concurrency · Distributed Systems</div>
+                </div>
+              </div>
+              <p class="text-[17.5px] leading-[1.68] mb-6">
+                Selected implementations exploring lock-free concurrency, async runtime internals, consensus and replication, and fault injection under adversarial schedules.
+              </p>
+              <div class="space-y-4">
+                ${SITE_CONFIG.projects
+                  .map(
+                    (proj) => `
+                  <div class="p-4 sm:p-5 rounded border border-current/15 bg-current/[0.02] hover:border-sky-500/60 transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                      <h2 class="article-heading font-bold text-[18.5px]">${escapeHtml(proj.name || "")}</h2>
+                      <span class="stack-badge text-xs font-mono px-2.5 py-0.5 rounded w-fit">${escapeHtml(proj.stack || "")}</span>
+                    </div>
+                    <p class="text-[16.5px] opacity-85 mt-2 leading-relaxed">${escapeHtml(proj.desc || "")}</p>
+                    ${
+                      proj.url
+                        ? `<a href="${escapeHtml(proj.url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2.5 text-xs font-semibold theme-link hover:underline">View project ↗</a>`
+                        : ""
+                    }
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+            </article>
+          `;
+          return;
+        }
+
+        if (viewId === "about") {
+          contentSheet.innerHTML = `
+            <article class="view-fade">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-6">
+                <h1 class="article-heading text-[26px] sm:text-[30px] font-bold leading-tight tracking-tight">
+                  Hi there, nice to meet you
+                </h1>
+                <div class="article-meta sm:text-right shrink-0 text-[13px] leading-snug sm:pt-1">
+                  <div>${escapeHtml(SITE_CONFIG.authorName)}</div>
+                </div>
+              </div>
+              ${(SITE_CONFIG.aboutParagraphs || [])
+                .map((p) => `<p class="text-[17.5px] leading-[1.68] mb-5">${escapeHtml(p)}</p>`)
+                .join("")}
+              <div class="mt-6 pt-5 border-t border-current/15 flex flex-wrap gap-4 text-sm">
+                <a href="${escapeHtml(SITE_CONFIG.githubUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold theme-link hover:underline">
+                  GitHub ↗
+                </a>
+                ${
+                  SITE_CONFIG.websiteUrl
+                    ? `<a href="${escapeHtml(SITE_CONFIG.websiteUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold theme-link hover:underline">Website ↗</a>`
+                    : ""
+                }
+                <a href="mailto:${escapeHtml(SITE_CONFIG.email)}" class="font-semibold theme-link hover:underline">
+                  ${escapeHtml(SITE_CONFIG.email)}
+                </a>
+              </div>
+            </article>
+          `;
+          return;
+        }
+
+        if (viewId === "github") {
+          contentSheet.innerHTML = `
+            <article class="view-fade">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-6">
+                <h1 class="article-heading text-[26px] sm:text-[30px] font-bold leading-tight tracking-tight">
+                  Repositories &amp; Open Source Code
+                </h1>
+                <div class="article-meta sm:text-right shrink-0 text-[13px] leading-snug sm:pt-1">
+                  <div>Source · Benchmarks · Notes</div>
+                </div>
+              </div>
+              <div class="dialogue-block p-5 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  ${
+                    SITE_CONFIG.avatarUrl
+                      ? `<img src="${escapeHtml(SITE_CONFIG.avatarUrl)}" alt="${escapeHtml(SITE_CONFIG.authorName)}" class="w-12 h-12 rounded-full object-cover border border-current/20 shrink-0" />`
+                      : ""
+                  }
+                  <div class="min-w-0">
+                    <div class="article-meta text-xs uppercase tracking-wider font-semibold">Primary GitHub Profile</div>
+                    <div class="article-heading font-bold text-lg mt-0.5">${escapeHtml(SITE_CONFIG.authorName)}</div>
+                    <div class="article-meta font-mono text-xs mt-0.5 truncate">${escapeHtml(SITE_CONFIG.githubUrl)}</div>
+                  </div>
+                </div>
+                <a
+                  href="${escapeHtml(SITE_CONFIG.githubUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center justify-center px-4 py-2 rounded bg-[#181b22] hover:bg-[#252a35] text-white text-sm font-semibold border border-slate-700 shadow transition shrink-0"
+                >
+                  Open GitHub Profile ↗
+                </a>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ${SITE_CONFIG.projects
+                  .map(
+                    (repo) => `
+                  <a href="${escapeHtml(repo.url || SITE_CONFIG.githubUrl)}" target="_blank" rel="noopener noreferrer" class="block p-4 rounded border border-current/15 hover:border-sky-500/60 transition">
+                    <div class="article-heading font-bold text-[17px]">${escapeHtml(repo.name || "")}</div>
+                    <div class="article-meta text-xs font-mono mt-1">${escapeHtml(repo.stack || "")}</div>
+                    <p class="text-[15.5px] opacity-85 mt-2 leading-relaxed">${escapeHtml(repo.desc || "")}</p>
+                  </a>
+                `
+                  )
+                  .join("")}
+              </div>
+            </article>
+          `;
+        }
+      }
+
+      function syncThemePetal() {
+        const petalEl = document.querySelector('.nav-petal[data-view="theme"]');
+        if (!petalEl) return;
+        const preset = THEME_PRESETS[SITE_CONFIG.theme] || THEME_PRESETS["obsidian-dark"];
+        petalEl.setAttribute("aria-label", `Change site theme. Current theme: ${preset.label}`);
+        petalEl.setAttribute(
+          "title",
+          `Current theme: ${preset.label}. Click to cycle through themes.`
+        );
+      }
+
+      function cycleTheme() {
+        const themeKeys = Object.keys(THEME_PRESETS);
+        const nextKey = themeKeys[(themeKeys.indexOf(SITE_CONFIG.theme) + 1) % themeKeys.length];
+        applyTheme(nextKey);
+        saveConfig();
+        syncThemePetal();
+      }
+
+      function applyTheme(themeKey) {
+        const key = THEME_PRESETS[themeKey] ? themeKey : "obsidian-dark";
+        SITE_CONFIG.theme = key;
+        const preset = THEME_PRESETS[key];
+        const root = document.documentElement;
+
+        root.style.setProperty("--bg-base", preset.bgBase);
+        root.style.setProperty("--paper-bg", preset.paperBg);
+        root.style.setProperty("--paper-border", preset.paperBorder);
+        root.style.setProperty("--paper-shadow", preset.paperShadow);
+        root.style.setProperty("--text-heading", preset.textHeading);
+        root.style.setProperty("--text-main", preset.textMain);
+        root.style.setProperty("--text-muted", preset.textMuted);
+        root.style.setProperty("--quote-border", preset.quoteBorder);
+        root.style.setProperty("--quote-bg", preset.quoteBg);
+        root.style.setProperty("--code-bg", preset.codeBg);
+        root.style.setProperty("--code-text", preset.codeText);
+        root.style.setProperty("--code-border", preset.codeBorder);
+        root.style.setProperty("--badge-bg", preset.badgeBg);
+        root.style.setProperty("--badge-text", preset.badgeText);
+        root.style.setProperty("--accent-color", preset.accentColor);
+        root.style.setProperty("--nav-stroke", preset.navStroke);
+        root.style.setProperty("--nav-hover-stroke", preset.navHoverStroke);
+        root.style.setProperty("--nav-active-stroke", preset.navActiveStroke);
+
+        const pattern = document.getElementById("speckle-texture");
+        if (pattern) {
+          const baseRect = pattern.querySelector("rect");
+          if (baseRect) baseRect.setAttribute("fill", preset.tileBase);
+          const flecks = pattern.querySelectorAll("polygon");
+          flecks.forEach((poly, i) => {
+            poly.setAttribute("fill", preset.tileFlecks[i % preset.tileFlecks.length]);
+          });
+        }
+
+        VoronoiBackground.render(false);
+      }
+
+      function downloadStandaloneHtml() {
+        persistEditorPost();
+        const docClone = document.documentElement.cloneNode(true);
+        const pubClone = docClone.querySelector("#public-shell");
+        const admClone = docClone.querySelector("#admin-shell");
+        if (pubClone) pubClone.classList.remove("hidden");
+        if (admClone) admClone.classList.add("hidden");
+
+        let htmlString = "<!DOCTYPE html>\n" + docClone.outerHTML;
+        const serializedConfig = JSON.stringify(SITE_CONFIG, null, 2);
+        htmlString = htmlString.replace(
+          /const DEFAULT_CONFIG = \{[\s\S]*?\n    \};/,
+          `const DEFAULT_CONFIG = ${serializedConfig};`
+        );
+
+        const blob = new Blob([htmlString], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadContentJson() {
+        persistEditorPost();
+        const blob = new Blob([JSON.stringify(SITE_CONFIG, null, 2)], {
+          type: "application/json"
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "content.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        flashSavedStatus("content.json exported");
+      }
+
+      function importContentJson(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error("Expected a JSON object");
+            }
+            const merged = { ...DEFAULT_CONFIG, ...parsed };
+            if (!THEME_PRESETS[merged.theme]) merged.theme = "obsidian-dark";
+            if (!Array.isArray(merged.posts) || merged.posts.length === 0) {
+              merged.posts = JSON.parse(JSON.stringify(DEFAULT_CONFIG.posts));
+            }
+            if (!Array.isArray(merged.projects)) {
+              merged.projects = JSON.parse(JSON.stringify(DEFAULT_CONFIG.projects));
+            }
+            if (!merged.navCells) {
+              merged.navCells = JSON.parse(JSON.stringify(DEFAULT_CONFIG.navCells));
+            }
+            normalizeNavCells(merged);
+
+            SITE_CONFIG = merged;
+            editingPostId = SITE_CONFIG.posts[0].id;
+            activePostId = editingPostId;
+            saveConfig();
+            applyTheme(SITE_CONFIG.theme);
+            VoronoiBackground.setCellSpacing(SITE_CONFIG.cellSpacing);
+            VoronoiBackground.setContrast(SITE_CONFIG.cellContrast);
+            buildNavigation();
+            syncAdminInputs();
+            renderPublicView(currentView);
+            flashSavedStatus("Content imported");
+          } catch (err) {
+            console.error("Import failed:", err);
+            window.alert("Could not import that file. Use a content.json exported from this editor.");
+          }
+        };
+        reader.onerror = () => {
+          window.alert("Could not read that file.");
+        };
+        reader.readAsText(file);
+      }
+
+      /**
+       * ========================================================================
+       * ADMIN CMS CONTROLLER (#/admin)
+       * ========================================================================
+       */
+      function flashSavedStatus(msg = "Saved", colorClass = "text-emerald-400") {
+        const el = document.getElementById("admin-save-status");
+        if (!el) return;
+        el.className = `text-xs ${colorClass} transition-opacity`;
+        el.textContent = msg;
+        el.style.opacity = "1";
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.style.opacity = "0";
+        }, 1600);
+      }
+
+      function renderAdminPostsList() {
+        const listEl = document.getElementById("admin-posts-list");
+        if (!listEl) return;
+
+        const query = (document.getElementById("admin-post-search")?.value || "")
+          .trim()
+          .toLowerCase();
+        const posts = SITE_CONFIG.posts.filter((p) => {
+          if (!query) return true;
+          return `${p.title} ${(p.tags || []).join(" ")}`.toLowerCase().includes(query);
+        });
+
+        if (posts.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-500 px-1 py-3">No posts match that filter.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = posts
+          .map(
+            (p) => `
+          <button
+            type="button"
+            data-select-post="${escapeHtml(p.id)}"
+            class="w-full text-left p-3 rounded border transition cursor-pointer ${
+              p.id === editingPostId
+                ? "bg-sky-950/40 border-sky-500/70 text-white"
+                : "bg-[#0e1015] border-slate-800 text-slate-300 hover:border-slate-700"
+            }"
+          >
+            <div class="font-semibold text-sm line-clamp-1">${escapeHtml(p.title)}</div>
+            <div class="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+              <span>${escapeHtml((p.tags || []).slice(0, 2).join(", "))}</span>
+              <span class="tabular-nums">${escapeHtml(p.date)}</span>
+            </div>
+          </button>
+        `
+          )
+          .join("");
+
+        listEl.querySelectorAll("[data-select-post]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            editingPostId = btn.getAttribute("data-select-post");
+            loadPostIntoEditor(editingPostId);
+            renderAdminPostsList();
+          });
+        });
+      }
+
+      function loadPostIntoEditor(postId) {
+        const post = SITE_CONFIG.posts.find((p) => p.id === postId) || SITE_CONFIG.posts[0];
+        if (!post) return;
+        editingPostId = post.id;
+
+        document.getElementById("editor-heading").textContent = `Editing: ${post.title}`;
+        document.getElementById("ed-title").value = post.title;
+        document.getElementById("ed-date").value = post.date;
+        document.getElementById("ed-tags").value = (post.tags || []).join(", ");
+        document.getElementById("ed-summary").value = post.summary || "";
+        document.getElementById("ed-body").value = post.body || "";
+        updateEditorStats();
+        if (previewOpen) renderPreviewPanel();
+      }
+
+      function updateEditorStats() {
+        const body = document.getElementById("ed-body");
+        const label = document.getElementById("ed-word-count");
+        if (!body || !label) return;
+        const trimmed = body.value.trim();
+        const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+        label.textContent = `${words} word${words === 1 ? "" : "s"} · ${body.value.length} chars`;
+      }
+
+      function renderPreviewPanel() {
+        const panel = document.getElementById("ed-preview-panel");
+        const body = document.getElementById("ed-body");
+        if (!panel || !body) return;
+        panel.innerHTML =
+          renderMarkdownBody(body.value) ||
+          `<p class="text-sm text-slate-500">Nothing to preview yet.</p>`;
+      }
+
+      function persistEditorPost() {
+        const post = SITE_CONFIG.posts.find((p) => p.id === editingPostId);
+        if (!post) return false;
+        const title = document.getElementById("ed-title").value.trim();
+        if (!title) {
+          flashSavedStatus("Title is required", "text-rose-400");
+          document.getElementById("ed-title").focus();
+          return false;
+        }
+        post.title = title;
+        post.date =
+          document.getElementById("ed-date").value || new Date().toISOString().slice(0, 10);
+        post.tags = document
+          .getElementById("ed-tags")
+          .value.split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        post.summary = document.getElementById("ed-summary").value.trim();
+        post.body = document.getElementById("ed-body").value;
+
+        activePostId = post.id;
+        saveConfig();
+        document.getElementById("editor-heading").textContent = `Editing: ${post.title}`;
+        return true;
+      }
+
+      function renderAdminProjectsList() {
+        const container = document.getElementById("admin-projects-list");
+        if (!container) return;
+
+        container.innerHTML = SITE_CONFIG.projects
+          .map(
+            (proj, idx) => `
+          <div class="p-3.5 rounded bg-[#0e1015] border border-slate-800 space-y-2.5" data-proj-row="${idx}">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <input type="text" data-proj-field="name" value="${escapeHtml(proj.name || "")}" placeholder="Project Title" class="sm:col-span-5 px-2.5 py-1.5 bg-[#151820] border border-slate-700 rounded text-xs text-white" />
+              <input type="text" data-proj-field="stack" value="${escapeHtml(proj.stack || "")}" placeholder="Tech Stack" class="sm:col-span-4 px-2.5 py-1.5 bg-[#151820] border border-slate-700 rounded text-xs text-white font-mono" />
+              <div class="sm:col-span-3 flex gap-1">
+                <button type="button" data-move-proj="-1" data-proj-idx="${idx}" title="Move up" class="flex-1 text-xs text-slate-300 hover:text-white bg-slate-800/60 rounded py-1.5 cursor-pointer">↑</button>
+                <button type="button" data-move-proj="1" data-proj-idx="${idx}" title="Move down" class="flex-1 text-xs text-slate-300 hover:text-white bg-slate-800/60 rounded py-1.5 cursor-pointer">↓</button>
+                <button type="button" data-remove-proj="${idx}" title="Remove project" class="flex-1 text-xs text-rose-400 hover:text-rose-300 bg-rose-950/30 rounded py-1.5 cursor-pointer">✕</button>
+              </div>
+            </div>
+            <input type="url" data-proj-field="url" value="${escapeHtml(proj.url || "")}" placeholder="Repository or project URL (optional)" class="w-full px-2.5 py-1.5 bg-[#151820] border border-slate-700 rounded text-xs text-sky-300 font-mono" />
+            <input type="text" data-proj-field="desc" value="${escapeHtml(proj.desc || "")}" placeholder="Project description" class="w-full px-2.5 py-1.5 bg-[#151820] border border-slate-700 rounded text-xs text-slate-200" />
+          </div>
+        `
+          )
+          .join("");
+
+        container.querySelectorAll("[data-proj-row]").forEach((row) => {
+          const idx = Number(row.getAttribute("data-proj-row"));
+          row.querySelectorAll("[data-proj-field]").forEach((input) => {
+            input.addEventListener("input", () => {
+              const field = input.getAttribute("data-proj-field");
+              SITE_CONFIG.projects[idx][field] = input.value;
+              saveConfig();
+              flashSavedStatus("Projects updated");
+            });
+          });
+        });
+
+        container.querySelectorAll("[data-remove-proj]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-remove-proj"));
+            SITE_CONFIG.projects.splice(idx, 1);
+            saveConfig();
+            renderAdminProjectsList();
+            flashSavedStatus("Project removed");
+          });
+        });
+
+        container.querySelectorAll("[data-move-proj]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-proj-idx"));
+            const delta = Number(btn.getAttribute("data-move-proj"));
+            const target = idx + delta;
+            if (target < 0 || target >= SITE_CONFIG.projects.length) return;
+            const [moved] = SITE_CONFIG.projects.splice(idx, 1);
+            SITE_CONFIG.projects.splice(target, 0, moved);
+            saveConfig();
+            renderAdminProjectsList();
+            flashSavedStatus("Project order updated");
+          });
+        });
+      }
+
+      function syncAdminInputs() {
+        renderAdminPostsList();
+        loadPostIntoEditor(editingPostId || SITE_CONFIG.posts[0]?.id);
+        renderAdminProjectsList();
+
+        document.getElementById("prof-brand").value = SITE_CONFIG.brandName;
+        document.getElementById("prof-name").value = SITE_CONFIG.authorName;
+        document.getElementById("prof-github").value = SITE_CONFIG.githubUrl;
+        document.getElementById("prof-email").value = SITE_CONFIG.email;
+        document.getElementById("prof-avatar").value = SITE_CONFIG.avatarUrl || "";
+        document.getElementById("prof-website").value = SITE_CONFIG.websiteUrl || "";
+        document.getElementById("prof-about-body").value = (SITE_CONFIG.aboutParagraphs || []).join("\n\n");
+
+        document.getElementById("app-theme-select").value = SITE_CONFIG.theme || "obsidian-dark";
+        document.getElementById("app-density-select").value = String(SITE_CONFIG.cellSpacing || 125);
+        document.getElementById("app-contrast-range").value = SITE_CONFIG.cellContrast || 100;
+        document.getElementById("app-contrast-val").textContent = `${SITE_CONFIG.cellContrast || 100}%`;
+      }
+
+      function initAdminControls() {
+        // Tab Switching
+        document.querySelectorAll(".admin-tab").forEach((tabBtn) => {
+          tabBtn.addEventListener("click", () => {
+            const target = tabBtn.getAttribute("data-admin-tab");
+            document.querySelectorAll(".admin-tab").forEach((b) => {
+              const active = b.getAttribute("data-admin-tab") === target;
+              b.classList.toggle("border-sky-400", active);
+              b.classList.toggle("text-white", active);
+              b.classList.toggle("border-transparent", !active);
+              b.classList.toggle("text-slate-400", !active);
+            });
+            ["posts", "profile", "appearance"].forEach((panelName) => {
+              document
+                .getElementById(`admin-panel-${panelName}`)
+                .classList.toggle("hidden", panelName !== target);
+            });
+          });
+        });
+
+        // New Post
+        document.getElementById("admin-new-post-btn").addEventListener("click", () => {
+          const today = new Date().toISOString().slice(0, 10);
+          const newPost = {
+            id: `post-${Date.now()}`,
+            title: "Untitled Engineering Note",
+            date: today,
+            tags: ["Systems", "Notes"],
+            summary: "Draft post summary.",
+            body: "Write your opening paragraph here.\n\n## Section Heading\n\nAdd technical details, code blocks, or callouts.\n\n```rust\nfn main() {\n    println!(\"hello systems\");\n}\n```"
+          };
+          SITE_CONFIG.posts.unshift(newPost);
+          editingPostId = newPost.id;
+          activePostId = newPost.id;
+          saveConfig();
+          renderAdminPostsList();
+          loadPostIntoEditor(newPost.id);
+          flashSavedStatus("New draft created");
+        });
+
+        // Save Post
+        document.getElementById("ed-save-post-btn").addEventListener("click", () => {
+          if (!persistEditorPost()) return;
+          renderAdminPostsList();
+          flashSavedStatus("Post published");
+        });
+
+        // Live Markdown Preview
+        document.getElementById("ed-toggle-preview-btn").addEventListener("click", () => {
+          previewOpen = !previewOpen;
+          const panel = document.getElementById("ed-preview-panel");
+          panel.classList.toggle("hidden", !previewOpen);
+          if (previewOpen) {
+            renderPreviewPanel();
+            if (panel.scrollIntoView) {
+              panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          }
+        });
+
+        // Editor Change Tracking
+        ["ed-title", "ed-date", "ed-tags", "ed-summary", "ed-body"].forEach((id) => {
+          document.getElementById(id).addEventListener("input", () => {
+            updateEditorStats();
+            if (previewOpen) renderPreviewPanel();
+            flashSavedStatus("Unsaved changes", "text-amber-400");
+          });
+        });
+
+        // Preview Post on Live Site
+        document.getElementById("ed-preview-post-btn").addEventListener("click", () => {
+          if (!persistEditorPost()) return;
+          activePostId = editingPostId;
+          currentView = "posts";
+          window.location.hash = "#/";
+        });
+
+        // Duplicate Post
+        document.getElementById("admin-duplicate-post-btn").addEventListener("click", () => {
+          if (!persistEditorPost()) return;
+          const source = SITE_CONFIG.posts.find((p) => p.id === editingPostId);
+          if (!source) return;
+          const copy = {
+            ...JSON.parse(JSON.stringify(source)),
+            id: `post-${Date.now()}`,
+            title: `${source.title} (copy)`
+          };
+          const sourceIdx = SITE_CONFIG.posts.findIndex((p) => p.id === source.id);
+          SITE_CONFIG.posts.splice(sourceIdx + 1, 0, copy);
+          editingPostId = copy.id;
+          activePostId = copy.id;
+          saveConfig();
+          renderAdminPostsList();
+          loadPostIntoEditor(copy.id);
+          flashSavedStatus("Post duplicated");
+        });
+
+        // Delete Post
+        document.getElementById("admin-delete-post-btn").addEventListener("click", () => {
+          if (SITE_CONFIG.posts.length <= 1) {
+            flashSavedStatus("Keep at least 1 post", "text-rose-400");
+            return;
+          }
+          const target = SITE_CONFIG.posts.find((p) => p.id === editingPostId);
+          if (!target || !window.confirm(`Delete “${target.title}”? This cannot be undone.`)) {
+            return;
+          }
+          SITE_CONFIG.posts = SITE_CONFIG.posts.filter((p) => p.id !== editingPostId);
+          editingPostId = SITE_CONFIG.posts[0].id;
+          activePostId = editingPostId;
+          saveConfig();
+          renderAdminPostsList();
+          loadPostIntoEditor(editingPostId);
+          flashSavedStatus("Post deleted");
+        });
+
+        // Post Search
+        document.getElementById("admin-post-search").addEventListener("input", renderAdminPostsList);
+
+        // Profile Inputs Auto-Save
+        document.getElementById("prof-brand").addEventListener("input", (e) => {
+          SITE_CONFIG.brandName = e.target.value.trim() || DEFAULT_CONFIG.brandName;
+          saveConfig();
+          buildNavigation();
+          flashSavedStatus();
+        });
+        document.getElementById("prof-name").addEventListener("input", (e) => {
+          SITE_CONFIG.authorName = e.target.value.trim() || DEFAULT_CONFIG.authorName;
+          saveConfig();
+          flashSavedStatus();
+        });
+        document.getElementById("prof-github").addEventListener("input", (e) => {
+          SITE_CONFIG.githubUrl = e.target.value.trim() || DEFAULT_CONFIG.githubUrl;
+          saveConfig();
+          flashSavedStatus();
+        });
+        document.getElementById("prof-email").addEventListener("input", (e) => {
+          SITE_CONFIG.email = e.target.value.trim() || DEFAULT_CONFIG.email;
+          saveConfig();
+          flashSavedStatus();
+        });
+        document.getElementById("prof-avatar").addEventListener("input", (e) => {
+          SITE_CONFIG.avatarUrl = e.target.value.trim();
+          saveConfig();
+          flashSavedStatus();
+        });
+        document.getElementById("prof-website").addEventListener("input", (e) => {
+          SITE_CONFIG.websiteUrl = e.target.value.trim();
+          saveConfig();
+          flashSavedStatus();
+        });
+        document.getElementById("prof-about-body").addEventListener("input", (e) => {
+          SITE_CONFIG.aboutParagraphs = e.target.value
+            .split(/\n\s*\n/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+          saveConfig();
+          flashSavedStatus();
+        });
+
+        // Add Project
+        document.getElementById("admin-add-project-btn").addEventListener("click", () => {
+          SITE_CONFIG.projects.push({
+            name: "New Systems Project",
+            stack: "Rust · Systems",
+            url: "",
+            desc: "Describe architecture, protocols, or benchmarks."
+          });
+          saveConfig();
+          renderAdminProjectsList();
+          flashSavedStatus("Project added");
+        });
+
+        // Appearance Controls
+        document.getElementById("app-theme-select").addEventListener("change", (e) => {
+          applyTheme(e.target.value);
+          saveConfig();
+          flashSavedStatus("Theme updated");
+        });
+        document.getElementById("app-density-select").addEventListener("change", (e) => {
+          VoronoiBackground.setCellSpacing(e.target.value);
+          flashSavedStatus("Mesh updated");
+        });
+        document.getElementById("app-contrast-range").addEventListener("input", (e) => {
+          document.getElementById("app-contrast-val").textContent = `${e.target.value}%`;
+          VoronoiBackground.setContrast(e.target.value);
+          flashSavedStatus();
+        });
+        document.getElementById("app-regen-mesh-btn").addEventListener("click", () => {
+          VoronoiBackground.render(true);
+          flashSavedStatus("New mesh generated");
+        });
+        document.getElementById("app-reset-all-btn").addEventListener("click", () => {
+          localStorage.removeItem(STORAGE_KEY);
+          SITE_CONFIG = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+          editingPostId = SITE_CONFIG.posts[0].id;
+          activePostId = editingPostId;
+          previewOpen = false;
+          document.getElementById("ed-preview-panel").classList.add("hidden");
+          document.getElementById("admin-post-search").value = "";
+          applyTheme(SITE_CONFIG.theme);
+          VoronoiBackground.setCellSpacing(SITE_CONFIG.cellSpacing);
+          VoronoiBackground.setContrast(SITE_CONFIG.cellContrast);
+          buildNavigation();
+          syncAdminInputs();
+          flashSavedStatus("Reset complete");
+        });
+
+        // Export / Import
+        document.getElementById("admin-export-btn").addEventListener("click", downloadStandaloneHtml);
+        document.getElementById("admin-export-json-btn").addEventListener("click", downloadContentJson);
+        document.getElementById("admin-import-btn").addEventListener("click", () => {
+          document.getElementById("admin-import-file").click();
+        });
+        document.getElementById("admin-import-file").addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importContentJson(file);
+          e.target.value = "";
+        });
+
+        // Ctrl/Cmd+S saves the post while in the admin
+        document.addEventListener("keydown", (e) => {
+          if (
+            window.location.hash === "#/admin" &&
+            (e.ctrlKey || e.metaKey) &&
+            e.key.toLowerCase() === "s"
+          ) {
+            e.preventDefault();
+            document.getElementById("ed-save-post-btn").click();
+          }
+        });
+      }
+
+      function handleRouteChange() {
+        const isAdminRoute = window.location.hash === "#/admin";
+        if (isAdminRoute) {
+          publicShell.classList.add("hidden");
+          adminShell.classList.remove("hidden");
+          syncAdminInputs();
+        } else {
+          adminShell.classList.add("hidden");
+          publicShell.classList.remove("hidden");
+          buildNavigation();
+          renderPublicView(currentView);
+        }
+      }
+
+      function init() {
+        applyTheme(SITE_CONFIG.theme);
+        buildNavigation();
+        initAdminControls();
+        handleRouteChange();
+
+        window.addEventListener("hashchange", handleRouteChange);
+
+        // Keyboard shortcut Ctrl+Shift+A toggles Admin CMS
+        window.addEventListener("keydown", (e) => {
+          if (e.ctrlKey && e.shiftKey && (e.key === "A" || e.key === "a")) {
+            e.preventDefault();
+            window.location.hash = window.location.hash === "#/admin" ? "#/" : "#/admin";
+          }
+        });
+
+        let resizeTimer;
+        window.addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => VoronoiBackground.render(false), 120);
+        });
+      }
+
+      return { init };
+    })();
+
+    window.addEventListener("DOMContentLoaded", App.init);
+  </script>
 </body>
 </html>
