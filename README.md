@@ -29,7 +29,7 @@ You can edit it directly on GitHub:
 | `avatarUrl` | Optional avatar image URL (shown on the GitHub page) |
 | `websiteUrl` | Optional personal website link |
 | `aboutParagraphs` | Array of strings; each string is a paragraph |
-| `theme` | `obsidian-dark`, `aphyr-light`, or `midnight-blueprint` |
+| `theme` | `obsidian-dark`, `aphyr-light`, or `walnut-brown` |
 
 ### Posts
 
